@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Performance Predictor</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            min-height: 100vh;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+        }
+        h1 {
+            color: #2c3e50;
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .subtitle {
+            text-align: center;
+            color: #7f8c8d;
+            margin-top: 0;
+            margin-bottom: 30px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            box-sizing: border-box;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        input:focus {
+            border-color: #3498db;
+            outline: none;
+        }
+        button {
+            background: linear-gradient(135deg, #3498db 0%, #2c3e50 100%);
+            color: white;
+            padding: 14px 20px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            width: 100%;
+            font-size: 18px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        #result {
+            margin-top: 25px;
+            padding: 20px;
+            border-radius: 10px;
+            display: none;
+        }
+        .success {
+            background-color: #d4edda;
+            border: 1px solid #c3e6cb;
+            color: #155724;
+        }
+        .warning {
+            background-color: #fff3cd;
+            border: 1px solid #ffeaa7;
+            color: #856404;
+        }
+        .error {
+            background-color: #f8d7da;
+            border: 1px solid #f5c6cb;
+            color: #721c24;
+        }
+        .health-status {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 10px;
+            background-color: #e2e3e5;
+            border: 1px solid #d6d8db;
+            color: #383d41;
+        }
+        .explanation {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            background-color: #e3f2fd;
+            border: 1px solid #bbdefb;
+        }
+        .feature-info {
+            font-size: 14px;
+            color: #7f8c8d;
+            margin-top: 5px;
+        }
+        .grade-a { background-color: #d4edda; border-color: #c3e6cb; }
+        .grade-bc { background-color: #fff3cd; border-color: #ffeaa7; }
+        .grade-df { background-color: #f8d7da; border-color: #f5c6cb; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎓 Student Performance Predictor</h1>
+        <p class="subtitle">Predict student academic outcomes based on study habits and engagement</p>
+        
+        <div class="health-status" id="healthStatus">
+            Checking system health...
+        </div>
+        
+        <form id="predictionForm">
+            <div class="form-group">
+                <label for="studyHours">Study Hours per Week</label>
+                <input type="number" step="any" min="0" max="40" id="studyHours" name="studyHours" required placeholder="e.g., 15">
+                <div class="feature-info">How many hours the student studies each week (0-40)</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="attendance">Attendance Rate (%)</label>
+                <input type="number" step="any" min="0" max="100" id="attendance" name="attendance" required placeholder="e.g., 85">
+                <div class="feature-info">Percentage of classes attended (0-100%)</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="assignments">Assignment Completion (%)</label>
+                <input type="number" step="any" min="0" max="100" id="assignments" name="assignments" required placeholder="e.g., 90">
+                <div class="feature-info">Percentage of assignments completed (0-100%)</div>
+            </div>
+            
+            <div class="form-group">
+                <label for="participation">Participation Score (1-10)</label>
+                <input type="number" step="1" min="1" max="10" id="participation" name="participation" required placeholder="e.g., 7">
+                <div class="feature-info">Classroom participation level (1=low, 10=high)</div>
+            </div>
+            
+            <button type="submit">Predict Student Performance</button>
+        </form>
+        
+        <div id="result"></div>
+    </div>
+
+    <script>
+        // Check health status on page load
+        window.addEventListener('load', function() {
+            fetch('/health')
+                .then(response => response.json())
+                .then(data => {
+                    const healthDiv = document.getElementById('healthStatus');
+                    if (data.status === 'healthy') {
+                        healthDiv.innerHTML = `✅ System is healthy. Model loaded: ${data.model_loaded} (${data.model_type})`;
+                        healthDiv.className = 'health-status success';
+                    } else {
+                        healthDiv.innerHTML = `❌ System is not healthy`;
+                        healthDiv.className = 'health-status error';
+                    }
+                })
+                .catch(error => {
+                    document.getElementById('healthStatus').innerHTML = `❌ Health check failed: ${error}`;
+                    document.getElementById('healthStatus').className = 'health-status error';
+                });
+        });
+
+        // Handle form submission
+        document.getElementById('predictionForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            
+            const features = [
+                parseFloat(document.getElementById('studyHours').value),
+                parseFloat(document.getElementById('attendance').value),
+                parseFloat(document.getElementById('assignments').value),
+                parseFloat(document.getElementById('participation').value)
+            ];
+            
+            const resultDiv = document.getElementById('result');
+            resultDiv.style.display = 'none';
+            
+            // Make prediction request
+            fetch('/predict', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({features: features})
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.error) {
+                    resultDiv.innerHTML = `<strong>Error:</strong> ${data.error}`;
+                    resultDiv.className = 'error';
+                } else {
+                    // Determine grade class for styling
+                    let gradeClass = '';
+                    if (data.prediction === 0) gradeClass = 'grade-a';
+                    else if (data.prediction === 1) gradeClass = 'grade-bc';
+                    else gradeClass = 'grade-df';
+                    
+                    resultDiv.innerHTML = `
+                        <h3>Prediction Result</h3>
+                        <p><strong>Predicted Grade:</strong> ${data.grade}</p>
+                        <p><strong>Confidence:</strong> ${(data.confidence * 100).toFixed(2)}%</p>
+                        <div class="explanation">
+                            <h4>Performance Analysis</h4>
+                            <p>Based on the student's metrics, the model predicts they will achieve a <strong>${data.grade}</strong> grade.</p>
+                            ${data.prediction === 2 ? 
+                              '<p style="color: #e74c3c;"><strong>⚠️ This student may need additional support.</strong></p>' : 
+                              data.prediction === 1 ? 
+                              '<p style="color: #f39c12;"><strong>⚠️ This student should maintain their current effort.</strong></p>' : 
+                              '<p style="color: #27ae60;"><strong>✅ This student is on track for excellent performance.</strong></p>'}
+                        </div>
+                    `;
+                    resultDiv.className = `success ${gradeClass}`;
+                    
+                    // Get detailed explanation
+                    fetch('/explain', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({features: features})
+                    })
+                    .then(response => response.json())
+                    .then(explanation => {
+                        if (!explanation.error) {
+                            resultDiv.innerHTML += `
+                                <div class="explanation">
+                                    <h4>Detailed Analysis</h4>
+                                    <p>${explanation.interpretation}</p>
+                                    <p><strong>Contribution Factors:</strong></p>
+                                    <ul>
+                                        <li>Study Hours: ${(explanation.weighted_factors.study_hours * 100).toFixed(1)}%</li>
+                                        <li>Attendance: ${(explanation.weighted_factors.attendance * 100).toFixed(1)}%</li>
+                                        <li>Assignments: ${(explanation.weighted_factors.assignments * 100).toFixed(1)}%</li>
+                                        <li>Participation: ${(explanation.weighted_factors.participation * 100).toFixed(1)}%</li>
+                                    </ul>
+                                    <p><strong>Total Score:</strong> ${(explanation.total_score * 100).toFixed(1)}%</p>
+                                </div>
+                            `;
+                        }
+                    });
+                }
+                resultDiv.style.display = 'block';
+            })
+            .catch(error => {
+                resultDiv.innerHTML = `<strong>Error:</strong> ${error}`;
+                resultDiv.className = 'error';
+                resultDiv.style.display = 'block';
+            });
+        });
+    </script>
+</body>
+</html>
